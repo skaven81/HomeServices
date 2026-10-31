@@ -39,6 +39,32 @@ services:
     - /raid/user/skaven/Photos:/photo_root/paul:ro
     restart: unless-stopped
 
+  # Aluratek photo frame backend (LAN only, no authentication). Source, data and
+  # config live under /raid/aluratek-photo-frame/backend; rebuild the image there with
+  #   docker build -t frameserver:dev /raid/aluratek-photo-frame/backend
+  # Runs as root so it can read /raid/user/lori; the photo mount is read-only.
+  frameserver:
+    image: frameserver:dev
+    build: /raid/aluratek-photo-frame/backend
+    pull_policy: never
+    user: "0:0"
+    restart: unless-stopped
+    ports:
+    - 4444:8080/tcp   # host port 4444; the app listens on 8080 inside the container
+    environment:
+      WEATHER_LAT: "32.903"      # Scripps Ranch station KCASANDI5720
+      WEATHER_LON: "-117.102"
+      WEATHER_UNITS: fahrenheit
+    volumes:
+    - /raid/user/lori/My Documents/My Pictures:/photos:ro
+    - /raid/aluratek-photo-frame/backend/data:/data
+    - /raid/aluratek-photo-frame/backend/config:/config:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
 #  plex:
 #    network_mode: host
 #    hostname: plex
