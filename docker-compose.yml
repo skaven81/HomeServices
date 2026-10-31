@@ -19,7 +19,7 @@ services:
     - 80:80/tcp
     - 443:443/tcp
     tty: true
-    image: skaven/nginx:20250113
+    image: skaven/nginx:20261031
     volumes:
     - /raid/letsencrypt:/etc/letsencrypt
     - /raid/www:/usr/share/nginx/html:ro
@@ -30,7 +30,7 @@ services:
     - zoneminder
 
   php:
-    image: skaven/php:20250118-6
+    image: skaven/php:20261031-1
     volumes:
     - /raid/www:/usr/share/nginx/html:ro
     - /raid/www/photos:/usr/share/nginx/html/photos
@@ -39,36 +39,40 @@ services:
     - /raid/user/skaven/Photos:/photo_root/paul:ro
     restart: unless-stopped
 
-  plex:
-    network_mode: host
-    hostname: plex
-    tty: true
-    image: skaven/plex:1.18.1.1973
-    volumes:
-    - /raid/plex:/config
-    - /raid/Video:/data:ro
-    - /raid/user/lori/My Documents/My Pictures:/photos:ro
-    - /raid/MP3s:/music:ro
-    stdin_open: true
-    restart: unless-stopped
+#  plex:
+#    network_mode: host
+#    hostname: plex
+#    tty: true
+#    image: skaven/plex:1.18.1.1973
+#    volumes:
+#    - /raid/plex:/config
+#    - /raid/Video:/data:ro
+#    - /raid/user/lori/My Documents/My Pictures:/photos:ro
+#    - /raid/MP3s:/music:ro
+#    stdin_open: true
+#    restart: unless-stopped
 
-  samba:
-    tty: true
-    command:
-    - -n
-    - -l
-    - -u skaven;skaven;1000
-    - -u lori;lori;500
-    - -s raid;/raid;yes;no;no;all;none
-    - -m
-    image: skaven/samba:20250616
-    pull_policy: if_not_present
-    volumes:
-    - /raid:/raid
-    - /raid/user:/home
-    stdin_open: true
-    network_mode: host
-    restart: unless-stopped
+#  samba:
+#    tty: true
+#    command:
+#    - -n
+#    - -l
+#    - -u skaven;skaven;1000
+#    - -u lori;lori;500
+#    - -s raid;/raid;yes;no;no;all;none
+#    - -m
+#    image: skaven/samba:20250616
+#    pull_policy: if_not_present
+#    volumes:
+#    - /raid:/raid
+#    - /raid/user:/home
+#    stdin_open: true
+#    restart: unless-stopped
+#    ports:
+#      - "137:137/udp"
+#      - "138:138/udp"
+#      - "139:139/tcp"
+#      - "445:445/tcp"
 
   zm-mariadb:
     image: mariadb:11.6
@@ -82,7 +86,7 @@ services:
     volumes:
     - /raid/zoneminder/mariadb:/var/lib/mysql:Z
   zoneminder:
-    image: skaven/zoneminder:1.36.35-4
+    image: skaven/zoneminder:1.36.38-1
     restart: unless-stopped
     environment:
       TZ: America/Los_Angeles
@@ -96,3 +100,20 @@ services:
     - /raid/zoneminder/temp:/var/cache/zoneminder/temp
     - /raid/zoneminder/logs/zoneminder:/var/log/zoneminder
     - /raid/zoneminder/logs/apache2:/var/log/apache2
+
+#  webdav:
+#    image: bytemark/webdav:latest
+#    user: root
+#    tty: true
+#    restart: unless-stopped
+#    volumes:
+#      # Mount the folder you want to sync, e.g., your Photos directory
+#      - /raid/webdav:/var/lib/dav:rw
+#    ports:
+#    - 8123:80/tcp
+#    environment:
+#      # Use Digest authentication for HTTP, which is more secure than Basic
+#      - AUTH_TYPE=Digest
+#      - USERNAME=skaven
+#      - PASSWORD=skaven
+#      - SSL_CERT=selfsigned
