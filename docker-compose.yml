@@ -109,25 +109,37 @@ services:
     pull_policy: if_not_present
     restart: unless-stopped
     environment:
+      # MARIADB_* account settings only take effect when the datadir is first created.
+      # root exists only as root@localhost (use: docker exec -it homeservices-zm-mariadb-1 mariadb -uroot -p).
       MARIADB_ROOT_PASSWORD: ${ZM_DB_ROOT_PASSWORD:?set ZM_DB_ROOT_PASSWORD in .env}
+      MARIADB_ROOT_HOST: localhost
+      MARIADB_DATABASE: zm
+      MARIADB_USER: ${ZM_DB_USER:?set ZM_DB_USER in .env}
+      MARIADB_PASSWORD: ${ZM_DB_PASS:?set ZM_DB_PASS in .env}
       MARIADB_AUTO_UPGRADE: "1"
       TZ: America/Los_Angeles
     expose:
     - "3306"
+    networks:
+      zm-backend:
+        aliases:
+        - mariadb
     volumes:
     - /raid/zoneminder/mariadb:/var/lib/mysql:Z
   zoneminder:
-    image: skaven/zoneminder:1.38.6-1
+    image: skaven/zoneminder:1.38.6-2
     restart: unless-stopped
     environment:
       TZ: America/Los_Angeles
-      ZM_DB_ROOT_PASSWORD: ${ZM_DB_ROOT_PASSWORD:?set ZM_DB_ROOT_PASSWORD in .env}
       ZM_DB_USER: ${ZM_DB_USER:?set ZM_DB_USER in .env}
       ZM_DB_PASS: ${ZM_DB_PASS:?set ZM_DB_PASS in .env}
     pull_policy: if_not_present
     shm_size: '1gb'
-    links:
-    - zm-mariadb:mariadb
+    depends_on:
+    - zm-mariadb
+    networks:
+    - default      # reachable by nginx
+    - zm-backend   # the only other container that can reach the database
     volumes:
     - /raid/zoneminder/events:/var/cache/zoneminder/events
     - /raid/zoneminder/images:/var/cache/zoneminder/images
@@ -151,3 +163,10 @@ services:
 #      - USERNAME=skaven
 #      - PASSWORD=skaven
 #      - SSL_CERT=selfsigned
+
+networks:
+  # Private network for the ZoneMinder database: only zoneminder and zm-mariadb are on it,
+  # so a compromised nginx/php/navidrome/frameserver can't reach MariaDB. internal: no
+  # route out of the host either.
+  zm-backend:
+    internal: true
