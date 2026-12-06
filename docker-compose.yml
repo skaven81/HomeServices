@@ -1,17 +1,20 @@
 # vim: syntax=yaml ts=2 sts=2 sw=2 expandtab
 services:
-  subsonic:
-    tty: true
-    image: skaven/subsonic:6.1.6-2
+  navidrome:
+    image: deluan/navidrome:0.65.0
+    user: "1000:500"
+    environment:
+      ND_BASEURL: ""
+      # Library #1 (the protected default library) is pinned to MP3s; Alan, Magers and
+      # Lori are separate libraries added in the UI so access can be split per user.
+      ND_MUSICFOLDER: /music/MP3s
     volumes:
-    - /raid/subsonic/subsonic-data:/subsonic
+    - /raid/navidrome/data:/data
     - /raid/MP3s:/music/MP3s:ro
     - /raid/Alans Music:/music/Alan:ro
     - /raid/Magers Music:/music/Magers:ro
     - /raid/user/lori/My Documents/My Music:/music/Lori:ro
-    - /raid/subsonic/playlists:/playlists
-    - /raid/subsonic/video:/video
-    stdin_open: true
+    - /raid/subsonic/playlists:/playlists:ro
     restart: unless-stopped
 
   nginx:
@@ -19,13 +22,13 @@ services:
     - 80:80/tcp
     - 443:443/tcp
     tty: true
-    image: skaven/nginx:20261126
+    image: skaven/nginx:20261206-1
     volumes:
     - /raid/letsencrypt:/etc/letsencrypt
     - /raid/www:/usr/share/nginx/html:ro
     restart: unless-stopped
     links:
-    - subsonic
+    - navidrome
     - php
     - zoneminder
 
@@ -50,13 +53,14 @@ services:
     user: "0:0"
     restart: unless-stopped
     ports:
-    - 4444:8080/tcp   # host port 4444; the app listens on 8080 inside the container
+    - 192.168.86.50:4444:8080/tcp   # host port 4444; the app listens on 8080 inside the container
     environment:
       WEATHER_LAT: "32.903"      # Scripps Ranch station KCASANDI5720
       WEATHER_LON: "-117.102"
       WEATHER_UNITS: fahrenheit
     volumes:
-    - /raid/user/lori/My Documents/My Pictures:/photos:ro
+    - /raid/user/lori/My Documents/My Pictures:/photos/lori-all:ro
+    - /raid/user/skaven/GS3-sync/camera:/photos/paul-camera:ro
     - /raid/aluratek-photo-frame/backend/data:/data
     - /raid/aluratek-photo-frame/backend/config:/config:ro
     healthcheck:
@@ -101,21 +105,25 @@ services:
 #      - "445:445/tcp"
 
   zm-mariadb:
-    image: mariadb:11.6
+    image: mariadb:11.8
     pull_policy: if_not_present
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: flargle
+      MARIADB_ROOT_PASSWORD: ${ZM_DB_ROOT_PASSWORD:?set ZM_DB_ROOT_PASSWORD in .env}
+      MARIADB_AUTO_UPGRADE: "1"
       TZ: America/Los_Angeles
     expose:
     - "3306"
     volumes:
     - /raid/zoneminder/mariadb:/var/lib/mysql:Z
   zoneminder:
-    image: skaven/zoneminder:1.36.38-1
+    image: skaven/zoneminder:1.38.6-1
     restart: unless-stopped
     environment:
       TZ: America/Los_Angeles
+      ZM_DB_ROOT_PASSWORD: ${ZM_DB_ROOT_PASSWORD:?set ZM_DB_ROOT_PASSWORD in .env}
+      ZM_DB_USER: ${ZM_DB_USER:?set ZM_DB_USER in .env}
+      ZM_DB_PASS: ${ZM_DB_PASS:?set ZM_DB_PASS in .env}
     pull_policy: if_not_present
     shm_size: '1gb'
     links:
