@@ -22,7 +22,7 @@ services:
     - 80:80/tcp
     - 443:443/tcp
     tty: true
-    image: skaven/nginx:20261206-1
+    image: skaven/nginx:20261206-2
     volumes:
     - /raid/letsencrypt:/etc/letsencrypt
     - /raid/www:/usr/share/nginx/html:ro
